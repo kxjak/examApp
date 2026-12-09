@@ -1,0 +1,109 @@
+name: Build ExamApp All-in-One
+
+# 单次触发：三平台并行构建 -> 汇总为一个总包 zip
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install tkinter (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          SKIP_RELEASE: '1'
+        run: call build_windows.bat
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        env:
+          SKIP_RELEASE: '1'
+          PYTHON_BIN: python3
+        run: chmod +x build_linux.sh && ./build_linux.sh
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        env:
+          SKIP_RELEASE: '1'
+          PYTHON_BIN: python3
+        run: chmod +x build_macos.sh && ./build_macos.sh
+
+      - name: Assemble platform zip
+        shell: bash
+        run: python make_release.py --platform ${{ matrix.platform }}
+
+      - name: Upload platform zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-${{ matrix.platform }}
+          path: dist/ExamApp-${{ matrix.platform }}-*.zip
+          if-no-files-found: error
+
+  bundle:
+    name: Bundle all platforms
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download all platform zips
+        uses: actions/download-artifact@v4
+        with:
+          pattern: platform-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Collect and bundle
+        run: |
+          python make_release.py --collect artifacts
+          python make_release.py --bundle
+
+      - name: Upload final bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExamApp-all
+          path: dist/ExamApp-all-*.zip
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ExamApp-all-*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

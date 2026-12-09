@@ -1,0 +1,22 @@
+# 构建产物与发布包（体积大，不入库；由 CI 重新生成）
+dist/
+build/
+release/
+*.egg-info/
+
+# Python 缓存与日志
+__pycache__/
+*.py[cod]
+*.log
+
+# 旧版源码（仅保留 gui06 为构建入口）
+dealquestionBank_gui01.py
+dealquestionBank_gui02.py
+dealquestionBank_gui04.py
+dealquestionBank_gui05.py
+
+# 本地 IDE / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
