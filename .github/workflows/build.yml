@@ -7,6 +7,10 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# 允许 tag 触发时自动创建 GitHub Release 并上传总包
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build (${{ matrix.platform }})
