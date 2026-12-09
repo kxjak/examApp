@@ -254,3 +254,94 @@ ExamApp.exe --merge-only --file_path_save <保存目录> --zip_password <压缩�
 ```
 
 Linux / macOS 把 `ExamApp.exe` 换成对应程序路径；源码运行用 `python dealquestionBank_gui06.py ...`。
+
+## 八、CI 构建排障记录（2026-12-09）
+
+本节记录通过 GitHub Actions 构建三平台可执行文件时遇到的问题、根因与修复，供同类问题参考。
+
+### 8.1 过程概览
+
+标签推送会触发 `.github/workflows/build.yml`：三平台并行构建，再由 `bundle` 任务汇总为 `ExamApp-all-<日期>.zip`。当天共跑三轮：
+
+| 轮次 | 标签 / run | 结果 | 的问题 |
+| --- | --- | --- | --- |
+| 1 | `v20261209` / 48260329693 | 部分失败 | Windows、macOS 构建后打包环节失败；仅产出 platform-linux |
+| 2 | `v20261209-fix1` / 48263337213 | 部分失败 | 三平台均成功、总包已生成，但附加 GitHub Release 失败 |
+| 3 | `v20261209-fix2` / 48264686314 | 全绿成功 | 4 个 job 全 success，Release 自动创建成功 |
+
+> 注意：旧标签指向旧 commit，修复后必须打**新标签**才能触发新一轮构建，不能复用旧标签。
+
+### 8.2 问题一：Windows 打包时中文输出崩溃
+
+- **现象**：`Build (windows)` 失败在 `Assemble platform zip` 步骤，但日志显示 exe 已经 `Build complete!`。
+- **报错**：
+  ```
+  File "make_release.py", line 84, in build_release
+      print(f'发布目录：{release_dir}')
+  UnicodeEncodeError: 'charmap' codec can't encode characters in position 0-4
+  ```
+- **根因**：GitHub 的 Windows runner 控制台默认编码为 cp1252，`make_release.py` 中多处 `print` 含中文（发布目录、压缩包、收集、总包等提示），一打印就抛异常。
+- **修复**：在 `make_release.py` 导入区后统一重配标准流编码，一次性覆盖所有中文输出：
+  ```python
+  import sys
+  for _stream in (sys.stdout, sys.stderr):
+      if hasattr(_stream, 'reconfigure'):
+          _stream.reconfigure(encoding='utf-8', errors='replace')
+  ```
+- **验证**：用 `PYTHONIOENCODING=cp1252 python make_release.py --help` 模拟 runner 环境，退出码 0、中文输出正常。
+
+### 8.3 问题二：macOS 脚本变量与全角括号解析冲突
+
+- **现象**：`Build (macos)` 失败在 `Build (macOS)` 步骤，但日志显示 `.app` 已 `Build complete!`。
+- **报错**：
+  ```
+  ./build_macos.sh: line 113: SIZE\ufffd: unbound variable
+  ```
+- **根因**：脚本在 UTF-8 locale 下运行，`log "构建完成：...（大小 $SIZE）"` 中 `$SIZE` 后紧跟全角右括号 `）`，bash 将其字节并入变量名，导致变量未定义。同类隐患还存在于 `build_linux.sh` 第 92 行的 `$APP_NAME（` 与 `$SIZE）`。
+- **修复**：所有「变量后紧跟非 ASCII 字符」处改为花括号界定：
+  ```bash
+  log "构建完成：dist/${APP_NAME}.app（大小 ${SIZE}）"
+  log "构建完成：dist/${APP_NAME}/${APP_NAME}（目录大小 ${SIZE}）"
+  ```
+- **排查方法**：用正则扫描所有脚本中 `$变量` 后紧跟非 ASCII 字符的位置：
+  ```python
+  re.finditer(r'\$([A-Za-z_][A-Za-z0-9_]*)([\u0080-\uffff])', line)
+  ```
+  修复后应无残留；同时用 `bash -n` 校验语法、确认 `.sh` 仍为 LF 换行。
+
+### 8.4 问题三：附加 GitHub Release 权限不足
+
+- **现象**：轮次 2 中三平台全部成功、`ExamApp-all` 总包已生成，仅 `Bundle all platforms` 失败在 `Attach to GitHub Release (tags only)`。
+- **报错**：
+  ```
+  GitHub release failed with status: 403
+  {"message":"Resource not accessible by integration"}
+  ```
+- **根因**：workflow 未声明 `permissions`，`GITHUB_TOKEN` 默认只读，无权创建 Release。
+- **修复**：在 `.github/workflows/build.yml` 顶层增加：
+  ```yaml
+  permissions:
+    contents: write
+  ```
+  重新打标签触发后，Release 自动创建并附上总包。
+
+### 8.5 查状态与排障的方法
+
+- **用 API 而非网页**：GitHub Actions 网页（含 WebFetch）可能返回缓存的旧状态；用 `https://api.github.com/repos/kxjak/examApp/actions/runs/<id>` 查实时状态与结论。
+- **绕过本机代理**：若本机代理对 github.com 返回 502，用 `urllib.request.build_opener(ProxyHandler({}))` 直连（直连实测 200）；推送脚本对应使用 `git -c http.proxy= -c https.proxy=`。
+- **拉 job 日志**：`GET /actions/jobs/<job_id>/logs` 返回 302 跳转到 blob 存储。需带令牌认证、但**禁止跟随重定向**（否则 Authorization 头被带到 blob 导致 401），取到 `Location` 后不带认证头单独下载。
+- **网络瞬断重试**：GitHub API 偶发 `RemoteDisconnected`，请求函数应带重试。
+- **classic 令牌权限**：用 PAT 推送含 `.github/workflows/` 的提交，必须勾选 `workflow` scope（仅 `repo` 会被服务端拒绝）；classic 令牌前缀 `ghp_`，细粒度令牌前缀 `github_pat_`（其对应权限名为 `Workflows`，在 Repository permissions 中）。令牌用完应立即 Revoke。
+
+### 8.6 最终结果
+
+轮次 3（run 48264686314）全绿：Windows / Linux / macOS / Bundle 四个 job 全部 success，产出 4 个 artifact：
+
+| 产物 | 大小 |
+| --- | --- |
+| `ExamApp-all` | 154.5 MB |
+| `platform-windows` | 33.9 MB |
+| `platform-linux` | 62.9 MB |
+| `platform-macos` | 57.8 MB |
+
+Release `v20261209-fix2` 附件 `ExamApp-all-20261209.zip`（154.4 MB）。总包内 Linux / macOS 可执行文件为自包含产物，拷贝到对应系统即可离线运行。
