@@ -89,7 +89,7 @@ if [ ! -x "dist/$APP_NAME/$APP_NAME" ]; then
 fi
 
 SIZE="$(du -sh "dist/$APP_NAME" | awk '{print $1}')"
-log "构建完成：dist/$APP_NAME/$APP_NAME（目录大小 $SIZE）"
+log "构建完成：dist/${APP_NAME}/${APP_NAME}（目录大小 ${SIZE}）"
 log "运行方式：./dist/$APP_NAME/$APP_NAME"
 
 # ---------------------------------------------------------------------------

@@ -110,7 +110,7 @@ if command -v xattr >/dev/null 2>&1; then
 fi
 
 SIZE="$(du -sh "dist/$APP_NAME.app" | awk '{print $1}')"
-log "构建完成：dist/$APP_NAME.app（大小 $SIZE）"
+log "构建完成：dist/${APP_NAME}.app（大小 ${SIZE}）"
 log "运行方式：open dist/$APP_NAME.app"
 
 # ---------------------------------------------------------------------------

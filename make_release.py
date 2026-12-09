@@ -16,7 +16,14 @@ import datetime
 import glob
 import os
 import shutil
+import sys
 import zipfile
+
+# GitHub 的 Windows runner 控制台默认 cp1252，打印中文会抛 UnicodeEncodeError。
+# 强制 stdout/stderr 使用 UTF-8，保证跨平台日志输出一致。
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, 'reconfigure'):
+        _stream.reconfigure(encoding='utf-8', errors='replace')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
