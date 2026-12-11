@@ -23,5 +23,5 @@ if not defined PY set "PY=py -3.11"
 if not exist ".venv" %PY% -m venv .venv
 call .venv\Scripts\activate.bat
 python -m pip install -r requirements.txt
-python dealquestionBank_gui06.py %*
+python dealquestionBank_gui07.py %*
 pause

@@ -1,6 +1,6 @@
 # ExamApp 题库处理工具（Windows / Linux / macOS）
 
-基于优化版脚本 `dealquestionBank_gui06.py` 的多平台可执行程序打包目录。功能是把题库 txt 转换为
+基于优化版脚本 `dealquestionBank_gui07.py` 的多平台可执行程序打包目录。功能是把题库 txt 转换为
 xlsx / csv / SQL，合并 SQL 到保存目录下的 `sql` 子目录，并把原始/去重合并 SQL 分别压缩为
 带密码的 zip（AES-256）。
 
@@ -8,7 +8,7 @@ xlsx / csv / SQL，合并 SQL 到保存目录下的 `sql` 子目录，并把原�
 
 | 文件 / 目录 | 用途 |
 | --- | --- |
-| `dealquestionBank_gui06.py` | 优化版源码（解析规则见本文件第五节） |
+| `dealquestionBank_gui07.py` | 优化版源码（解析规则见本文件第五节） |
 | `requirements.txt` | 运行依赖（pandas、openpyxl、pyzipper） |
 | `build_windows.bat` | Windows 打包脚本 → `dist/ExamApp.exe` |
 | `build_linux.sh` | Linux 打包脚本 → `dist/ExamApp/ExamApp` |
@@ -208,8 +208,9 @@ python make_release.py --collect artifacts      # 从目录收集平台 zip 到 
    子题从“试题难度”行后开始、以“正确答案”行结束；子题干行之后到“正确答案”行之前为选项；
    子题通过 `parent_node_id` 关联主题目。
 3. **选项**：每行一条，格式为“大写字母.选项描述”，字母为选项标签并与正确答案对应。
-4. **目录**：二级目录为所属领域，三级目录为“数字.题型”，题库文件为 txt；文件名符号转
-   全角后与 `dict_exam_type` 的值比对匹配。
+4. **目录**：二级目录为所属领域，三级目录为“数字.题型”或纯“题型”（如 `1.判断题` /
+   `判断题`），两种写法都能解析出题型；题库文件为 txt，文件名符号转全角后与
+   `dict_exam_type` 的值比对匹配。
 5. **日志**：按领域、题型统计成功/失败/总数；失败记录题号（题干数字部分）、题干、开始行，
    并写入 `题库处理日志-YYYY-MM-DD.txt`。案例题子题单独容错，失败子题记录子题号、
    所在行、题干。
@@ -232,7 +233,7 @@ python make_release.py --collect artifacts      # 从目录收集平台 zip 到 
 
 | 参数 | 说明 |
 | --- | --- |
-| 题库文件路径 | 根目录，下面按 `领域类型/数字.题型/考点文件名.txt` 组织 |
+| 题库文件路径 | 根目录，下面按 `领域类型/(数字.)题型/考点文件名.txt` 组织，序号可省略 |
 | 保存路径 | xlsx / csv / sql 输出目录；留空则与题库文件路径相同 |
 | 领域类型 | 多个用英文逗号分隔，如 `公路,水运` |
 | 题库类型 | `判断题,单选题,多选题,案例题`，多个用英文逗号分隔 |
@@ -253,7 +254,7 @@ ExamApp.exe --no-gui --file_path_read <题库目录> --domain_names 公路,水�
 ExamApp.exe --merge-only --file_path_save <保存目录> --zip_password <压缩包密码>
 ```
 
-Linux / macOS 把 `ExamApp.exe` 换成对应程序路径；源码运行用 `python dealquestionBank_gui06.py ...`。
+Linux / macOS 把 `ExamApp.exe` 换成对应程序路径；源码运行用 `python dealquestionBank_gui07.py ...`。
 
 ## 八、CI 构建排障记录（2026-12-09）
 

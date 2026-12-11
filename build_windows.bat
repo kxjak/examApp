@@ -36,7 +36,7 @@ echo Installing dependencies...
 if errorlevel 1 goto :fail
 
 echo Building Windows one-file executable...
-%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name ExamApp dealquestionBank_gui06.py
+%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name ExamApp dealquestionBank_gui07.py
 if errorlevel 1 goto :fail
 
 if not exist "dist\ExamApp.exe" (

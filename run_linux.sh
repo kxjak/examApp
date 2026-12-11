@@ -61,4 +61,4 @@ log "安装依赖 ..."
 "$VENV_PY" -m pip install -r requirements.txt
 
 log "启动源码程序 ..."
-exec "$VENV_PY" dealquestionBank_gui06.py "$@"
+exec "$VENV_PY" dealquestionBank_gui07.py "$@"

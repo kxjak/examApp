@@ -36,7 +36,7 @@ PLATFORM_ARTIFACTS = {
 }
 
 COMMON_FILES = [
-    'dealquestionBank_gui06.py',
+    'dealquestionBank_gui07.py',
     'requirements.txt',
     'README.md',
     'run_windows.bat',
