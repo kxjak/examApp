@@ -1101,6 +1101,18 @@ def zip_sql_files(merged_paths, password):
     return results
 
 
+# ---- 默认参数（GUI 表单与命令行共用；修改这里即可两处同时生效）----
+DEFAULT_READ_DIR = '/data/other/question_bank/txt'
+DEFAULT_SAVE_DIR = '/data/other/question_bank/save'
+DEFAULT_DOMAIN_NAMES = '公路,水运'
+DEFAULT_QUESTION_TYPES = '判断题,单选题,多选题,案例题'
+DEFAULT_SEQ_ID = 100001
+DEFAULT_QUESTION_NUMBER = 1
+DEFAULT_TABLE_NAME = 'exam_question_bank_ref'
+DEFAULT_CHUNK_SIZE = 100000
+DEFAULT_ZIP_PASSWORD = ''
+
+
 def default_paths():
     """默认目录按脚本/可执行文件所在位置推导，兼容源码与 PyInstaller 打包运行。"""
     if getattr(sys, 'frozen', False):
@@ -1170,17 +1182,16 @@ class QuestionBankApp:
         root.geometry('820x760')
         root.minsize(720, 640)
 
-        read_default, save_default = default_paths()
         self.vars = {
-            'file_path_read': tk.StringVar(value=read_default),
-            'domain_names': tk.StringVar(value='公路,水运'),
-            'question_types': tk.StringVar(value='判断题,单选题,多选题,案例题'),
-            'seq_id': tk.StringVar(value='100001'),
-            'question_number': tk.StringVar(value='1'),
-            'file_path_save': tk.StringVar(value=save_default),
-            'table_name': tk.StringVar(value='exam_question_bank_ref'),
-            'chunk_size': tk.StringVar(value='100000'),
-            'zip_password': tk.StringVar(value=''),
+            'file_path_read': tk.StringVar(value=DEFAULT_READ_DIR),
+            'domain_names': tk.StringVar(value=DEFAULT_DOMAIN_NAMES),
+            'question_types': tk.StringVar(value=DEFAULT_QUESTION_TYPES),
+            'seq_id': tk.StringVar(value=str(DEFAULT_SEQ_ID)),
+            'question_number': tk.StringVar(value=str(DEFAULT_QUESTION_NUMBER)),
+            'file_path_save': tk.StringVar(value=DEFAULT_SAVE_DIR),
+            'table_name': tk.StringVar(value=DEFAULT_TABLE_NAME),
+            'chunk_size': tk.StringVar(value=str(DEFAULT_CHUNK_SIZE)),
+            'zip_password': tk.StringVar(value=DEFAULT_ZIP_PASSWORD),
         }
         self.labels = {
             'file_path_read': '题库文件路径', 'domain_names': '领域类型',
@@ -1382,19 +1393,18 @@ def main_cli(argv=None):
     """无图形环境下的命令行回退，参数与原脚本保持一致。"""
     import argparse
 
-    read_default, save_default = default_paths()
     parser = argparse.ArgumentParser(description='题库处理（无图形界面时使用）')
     parser.add_argument('--no-gui', action='store_true', help='强制使用命令行模式')
     parser.add_argument('--merge-only', action='store_true', help='仅合并保存目录下的 *.sql，不重新处理题库')
-    parser.add_argument('--file_path_read', type=str, default=read_default, help='题库文件路径')
-    parser.add_argument('--domain_names', type=str, default='公路,水运', help='领域类型')
-    parser.add_argument('--question_types', type=str, default='判断题,单选题,多选题,案例题', help='题库类型')
-    parser.add_argument('--seq_id', type=int, default=100001, help='题库起始编号')
-    parser.add_argument('--question_number', type=int, default=1, help='题库起始题号（兼容参数）')
-    parser.add_argument('--file_path_save', type=str, default=save_default, help='题库保存路径')
-    parser.add_argument('--table_name', type=str, default='exam_question_bank', help='题库表名')
-    parser.add_argument('--chunk_size', type=int, default=100000, help='sql文件分块大小')
-    parser.add_argument('--zip_password', type=str, default='',
+    parser.add_argument('--file_path_read', type=str, default=DEFAULT_READ_DIR, help='题库文件路径')
+    parser.add_argument('--domain_names', type=str, default=DEFAULT_DOMAIN_NAMES, help='领域类型')
+    parser.add_argument('--question_types', type=str, default=DEFAULT_QUESTION_TYPES, help='题库类型')
+    parser.add_argument('--seq_id', type=int, default=DEFAULT_SEQ_ID, help='题库起始编号')
+    parser.add_argument('--question_number', type=int, default=DEFAULT_QUESTION_NUMBER, help='题库起始题号（兼容参数）')
+    parser.add_argument('--file_path_save', type=str, default=DEFAULT_SAVE_DIR, help='题库保存路径')
+    parser.add_argument('--table_name', type=str, default=DEFAULT_TABLE_NAME, help='题库表名')
+    parser.add_argument('--chunk_size', type=int, default=DEFAULT_CHUNK_SIZE, help='sql文件分块大小')
+    parser.add_argument('--zip_password', type=str, default=DEFAULT_ZIP_PASSWORD,
                         help='合并 SQL 加密 zip 的密码（留空则不生成压缩包）')
     args = parser.parse_args(argv)
     if args.merge_only:
