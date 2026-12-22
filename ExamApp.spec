@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['dealquestionBank_gui07.py'],
+    ['dealquestionBank_gui08.py'],
     pathex=[],
     binaries=[],
     datas=[],

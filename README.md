@@ -1,6 +1,6 @@
 # ExamApp 题库处理工具（Windows / Linux / macOS）
 
-基于优化版脚本 `dealquestionBank_gui07.py` 的多平台可执行程序打包目录。功能是把题库 txt 转换为
+基于优化版脚本 `dealquestionBank_gui08.py` 的多平台可执行程序打包目录。功能是把题库 txt 转换为
 xlsx / csv / SQL，合并 SQL 到保存目录下的 `sql` 子目录，并把原始/去重合并 SQL 分别压缩为
 带密码的 zip（AES-256）。
 
@@ -8,7 +8,7 @@ xlsx / csv / SQL，合并 SQL 到保存目录下的 `sql` 子目录，并把原�
 
 | 文件 / 目录 | 用途 |
 | --- | --- |
-| `dealquestionBank_gui07.py` | 优化版源码（解析规则见本文件第五节） |
+| `dealquestionBank_gui08.py` | 优化版源码（解析规则见本文件第五节） |
 | `requirements.txt` | 运行依赖（pandas、openpyxl、pyzipper） |
 | `build_windows.bat` | Windows 打包脚本 → `dist/ExamApp.exe` |
 | `build_linux.sh` | Linux 打包脚本 → `dist/ExamApp/ExamApp` |
@@ -228,6 +228,12 @@ python make_release.py --collect artifacts      # 从目录收集平台 zip 到 
    案例题校验子题数应为 4、子题型仅判断题/单选题（判断 2、单选 4 个选项）。
    明细写入 `log/选项数校验异常-YYYY-MM-DD.xlsx`（非案例题、案例题两个 sheet），
    逐条异常同步写入 `log/题库处理日志-YYYY-MM-DD.txt`；校验只读不改解析与输出。
+9. **适用证书清洗**：值中只提取 A/a/B/b/C/c，不区分大小写并统一为大写数组；
+   中文、数字、顿号、全角/半角逗号等其他字符一律剔除。例如 `A类,b证，C；D 1` 输出
+   `["A","B","C"]`。
+10. **处理题目记录**：成功解析的题目（案例题含主题与成功子题）逐条写入
+   `log/处理题目记录-YYYY-MM-DD.xlsx`，列头为题干、题型、题号、来源文件、所在行号；
+   同时写入 `log/题库处理日志-YYYY-MM-DD.txt`。只记录，不改动解析结果。
 
 ## 六、界面参数
 
@@ -254,7 +260,7 @@ ExamApp.exe --no-gui --file_path_read <题库目录> --domain_names 公路,水�
 ExamApp.exe --merge-only --file_path_save <保存目录> --zip_password <压缩包密码>
 ```
 
-Linux / macOS 把 `ExamApp.exe` 换成对应程序路径；源码运行用 `python dealquestionBank_gui07.py ...`。
+Linux / macOS 把 `ExamApp.exe` 换成对应程序路径；源码运行用 `python dealquestionBank_gui08.py ...`。
 
 ## 八、CI 构建排障记录（2026-12-09）
 
