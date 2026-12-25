@@ -52,10 +52,13 @@ gui07 原有能力：题型目录名兼容——“数字.题型”（如 1.判�
     顿号、全角/半角逗号等）一律剔除；不区分大小写，统一为大写数组。
 11. 处理题目记录（本版新增）：逐条记录成功解析题目的题干、题型、题号、来源文件、
     所在行号，写入 log/处理题目记录-<日期>.xlsx 与题库处理日志。
+12. 执行前清空存放目录：每次处理开始前清空 log/csv/xlsx/genSql/sql 五个输出子目录
+    中的旧文件，避免历史结果重复混入；仅清空输出子目录，不触碰题库源文件。
 """
 
 import os
 import sys
+import shutil
 import json
 import datetime
 import csv
@@ -117,6 +120,31 @@ def ensure_output_dirs(save_dir):
     for name in OUTPUT_DIRS:
         os.makedirs(os.path.join(save_dir, name), exist_ok=True)
 
+
+def clear_output_dirs(save_dir):
+    """处理前清空存放目录下的五个输出子目录，避免历史文件重复混入。
+
+    仅删除 log/csv/xlsx/genSql/sql 内的旧文件与子目录并重建空目录，
+    不触碰存放目录根下的其他文件，也不影响题库源文件。
+    返回清理的文件/子目录数量。
+    """
+    removed = 0
+    for name in OUTPUT_DIRS:
+        target = os.path.join(save_dir, name)
+        if os.path.isdir(target):
+            for entry in os.listdir(target):
+                path = os.path.join(target, entry)
+                try:
+                    if os.path.isdir(path) and not os.path.islink(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
+                    removed += 1
+                except OSError:
+                    pass
+        os.makedirs(target, exist_ok=True)
+    return removed
+
 # 题型目录名：允许“1.判断题”这类带数字序号的写法，也允许“判断题”这种纯题型名。
 DIR_RE = re.compile(r'^\s*(?:\d+\s*[.．]\s*)?(判断题|单选题|多选题|案例题)\s*$')
 
@@ -176,7 +204,8 @@ def split_blocks(lines: List[str]):
         else:
             if not current:
                 start_line = line_no
-            current.append(raw.strip())
+            # 兼容文件内或拼接产生的 UTF-8 BOM，避免行首 \ufeff 破坏题干/选项/字段匹配
+            current.append(raw.strip().lstrip('\ufeff').strip())
             current_line_nos.append(line_no)
     if current:
         blocks.append((start_line, current, current_line_nos))
@@ -861,7 +890,8 @@ def process_one_type(file_path_read, domain_name, question_type, seq_id,
                 continue
 
             print(f'  文件名：{os.path.splitext(txt_name)[0]}（考点类型代码：{exam_type_code}）')
-            with open(txt_path, 'r', encoding='utf8', errors='ignore') as file:
+            # utf-8-sig 自动剥离文件开头的 UTF-8 BOM，否则首行行首会残留 \ufeff
+            with open(txt_path, 'r', encoding='utf-8-sig', errors='ignore') as file:
                 lines = file.readlines()
 
             fallback_number = 0
@@ -984,6 +1014,8 @@ def run_processing(params):
     zip_password = params.get('zip_password', '')
     file_path_save = os.path.normpath(params['file_path_save']) if params['file_path_save'] else file_path_read
     os.makedirs(file_path_save, exist_ok=True)
+    cleared = clear_output_dirs(file_path_save)
+    print(f'已清空存放目录旧输出：{file_path_save}（清理 {cleared} 项）')
 
     now = datetime.datetime.now()
     date_str = now.strftime('%Y-%m-%d')
@@ -1093,13 +1125,13 @@ MERGED_SQL_PREFIX = 'question-bank-imp'
 
 
 def _read_text_compat(path):
-    """优先按 UTF-8 读取，兼容历史 GBK 编码的 SQL 文件。"""
+    """优先按 UTF-8 读取（兼容 BOM），兼容历史 GBK 编码的 SQL 文件。"""
     try:
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, 'r', encoding='utf-8-sig') as f:
             return f.read()
     except UnicodeDecodeError:
         with open(path, 'r', encoding='gbk') as f:
-            return f.read()
+            return f.read().lstrip('\ufeff')
 
 
 def merge_sql_group(sql_files, output_path):
