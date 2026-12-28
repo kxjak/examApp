@@ -54,8 +54,8 @@ gui07 原有能力：题型目录名兼容——“数字.题型”（如 1.判�
     所在行号，写入 log/处理题目记录-<日期>.xlsx 与题库处理日志。
 12. 执行前清空存放目录：每次处理开始前清空 log/csv/xlsx/genSql/sql 五个输出子目录
     中的旧文件，避免历史结果重复混入；仅清空输出子目录，不触碰题库源文件。
-13. 案例题子题的 certificate_type_code 置空（空字符串）；案例题主题与非案例题仍按
-    适用证书清洗结果写入。
+13. 案例题子题的 certificate_type_code 置为空 JSON 数组 []；案例题主题与非案例题仍按
+    适用证书清洗结果写入 JSON 数组。
 """
 
 import os
@@ -458,7 +458,7 @@ def parse_case_question(block: List[str], line_numbers: List[int], domain_code: 
             seq_id += 1
             rows.append(build_row(
                 seq_id=seq_id, domain_code=domain_code, question_number=sub_number,
-                certificate_type_code='',  # 案例题子题适用证书置空
+                certificate_type_code='[]',  # 案例题子题适用证书置空（空 JSON 数组）
                 question_type_code=sub_type_code,
                 test_site_code=exam_type_code,
                 difficulty=parent_row['difficulty_level'],
